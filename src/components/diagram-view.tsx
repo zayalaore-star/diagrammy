@@ -4,14 +4,15 @@ import React from "react";
 import type { RawParticipant, RawMessage } from "@/lib/diagram-parser";
 
 // --- Layout Constants ---
-const PARTICIPANT_BOX_WIDTH = 120;
-const PARTICIPANT_BOX_HEIGHT = 50;
-const PARTICIPANT_H_GAP = 80;
+const PARTICIPANT_BOX_WIDTH = 140;
+const PARTICIPANT_BOX_HEIGHT = 60;
+const PARTICIPANT_H_GAP = 60;
 const MESSAGE_V_GAP = 60;
 const LIFELINE_TOP_MARGIN = 20;
 const LIFELINE_BOTTOM_PADDING = 30;
-const ARROW_HEAD_SIZE = 8;
-const TEXT_PADDING = 5;
+const ARROW_HEAD_SIZE = 10;
+const TEXT_PADDING = 10;
+const CARD_INSET = 4;
 
 interface DiagramViewProps {
   participants: RawParticipant[];
@@ -63,13 +64,24 @@ export function DiagramView({
           refX={ARROW_HEAD_SIZE}
           refY={ARROW_HEAD_SIZE * 0.35}
           orient="auto"
-          markerUnits="strokeWidth"
+          markerUnits="userSpaceOnUse" // Changed for consistent arrow size
         >
           <path
             d={`M0,0 L${ARROW_HEAD_SIZE},${ARROW_HEAD_SIZE * 0.35} L0,${ARROW_HEAD_SIZE * 0.7} z`}
             className="fill-current text-foreground"
           />
         </marker>
+        <filter id="dropshadow" height="130%">
+          <feGaussianBlur in="SourceAlpha" stdDeviation="2"/>
+          <feOffset dx="1" dy="2" result="offsetblur"/>
+          <feComponentTransfer>
+            <feFuncA type="linear" slope="0.2"/>
+          </feComponentTransfer>
+          <feMerge> 
+            <feMergeNode/>
+            <feMergeNode in="SourceGraphic"/> 
+          </feMerge>
+        </filter>
       </defs>
 
       {/* Participants and Lifelines */}
@@ -81,23 +93,36 @@ export function DiagramView({
           const lifelineX = pos.x;
 
           return (
-            <g key={p.id} aria-label={`Participant ${p.name}`}>
+            <g key={p.id} aria-label={`Participant ${p.name}`} style={{ filter: 'url(#dropshadow)' }}>
+               {/* Outer rect for border */}
               <rect
                 x={x}
                 y={0}
                 width={PARTICIPANT_BOX_WIDTH}
                 height={PARTICIPANT_BOX_HEIGHT}
+                rx="12"
+                ry="12"
+                className="fill-card stroke-border"
+                strokeWidth="2.5"
+              />
+               {/* Inner rect for background and inset effect */}
+              <rect
+                x={x + CARD_INSET}
+                y={CARD_INSET}
+                width={PARTICIPANT_BOX_WIDTH - CARD_INSET * 2}
+                height={PARTICIPANT_BOX_HEIGHT - CARD_INSET * 2}
                 rx="8"
                 ry="8"
                 className="fill-card stroke-border"
-                strokeWidth="1.5"
+                strokeWidth="1"
               />
               <text
                 x={lifelineX}
-                y={PARTICIPANT_BOX_HEIGHT / 2}
+                y={PARTICIPANT_BOX_HEIGHT / 2 + 1} // +1 for better vertical centering
                 textAnchor="middle"
                 dominantBaseline="middle"
-                className="fill-card-foreground font-medium"
+                className="fill-card-foreground font-semibold"
+                style={{ fontSize: '15px' }}
               >
                 {p.name}
               </text>
@@ -107,7 +132,7 @@ export function DiagramView({
                 x2={lifelineX}
                 y2={totalDiagramHeight}
                 className="stroke-border"
-                strokeWidth="1.5"
+                strokeWidth="2"
                 strokeDasharray="4 4"
               />
             </g>
@@ -124,11 +149,14 @@ export function DiagramView({
 
           const y = PARTICIPANT_BOX_HEIGHT + LIFELINE_TOP_MARGIN + (i + 1) * MESSAGE_V_GAP;
           const isRightToLeft = fromPos.index > toPos.index;
-          const startX = fromPos.x + (isRightToLeft ? -TEXT_PADDING : TEXT_PADDING);
-          const endX = toPos.x + (isRightToLeft ? TEXT_PADDING : -TEXT_PADDING);
+          
+          // Adjust start/end points to not overlap lifelines
+          const startX = fromPos.x;
+          const endX = toPos.x + (isRightToLeft ? ARROW_HEAD_SIZE : -ARROW_HEAD_SIZE);
 
-          const textAnchor = isRightToLeft ? "end" : "start";
-          const textX = startX + (isRightToLeft ? -TEXT_PADDING*2 : TEXT_PADDING*2);
+
+          const textAnchor = "middle";
+          const textX = startX + (endX - startX) / 2;
           
           return (
             <g key={i} aria-label={`Message from ${msg.from} to ${msg.to}: ${msg.label}`}>
@@ -137,16 +165,15 @@ export function DiagramView({
                 y1={y}
                 x2={endX}
                 y2={y}
-                className="stroke-foreground"
-                strokeWidth="2"
-                strokeDasharray={msg.isDashed ? "5 5" : "none"}
+                className={ msg.isDashed ? "stroke-accent" : "stroke-primary" }
+                strokeWidth="2.5"
                 markerEnd="url(#arrowhead)"
               />
               <text
                 x={textX}
-                y={y - TEXT_PADDING*2}
+                y={y - TEXT_PADDING}
                 textAnchor={textAnchor}
-                className="fill-foreground text-sm"
+                className="fill-foreground text-sm font-medium"
               >
                 {msg.label}
               </text>

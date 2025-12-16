@@ -17,7 +17,7 @@ export interface ParsedDiagramData {
 }
 
 const participantRegex = /^\s*participant\s+([a-zA-Z0-9_]+)(?:\s+as\s+"([^"]+)")?\s*$/;
-const messageRegex = /^\s*([a-zA-Z0-9_]+)\s*(-{1,2}>)\s*([a-zA-Z0-9_]+)\s*:\s*(.+)$/;
+const messageRegex = /^\s*([a-zA-Z0-9_]+)\s*(-{1,2}>)\s*([a-zA-Z0-9_]+)\s*:\s*(.*)$/; // Allow empty message label
 
 export function parseDiagramText(text: string): ParsedDiagramData {
   const lines = text.split("\n");

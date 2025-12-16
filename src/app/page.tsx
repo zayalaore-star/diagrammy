@@ -22,14 +22,13 @@ import type { ParsedDiagramData } from "@/lib/diagram-parser";
 import { parseDiagramText } from "@/lib/diagram-parser";
 import { DiagramView } from "@/components/diagram-view";
 
-const initialText = `participant User as "Cutie"
-participant API as "Magic Box"
-participant DB as "Treasure Chest"
+const initialText = `participant User as "You"
+participant System as "The App"
+participant Friend as "Your Friend"
 
-User -> API: Sends a wish
-API -> DB: Stores the wish
-DB --> API: Confirms storage
-API --> User: Wish granted! ✨`;
+User -> System: Share a secret 🤫
+System --> Friend: Whisper the secret
+Friend -> User: Thanks for sharing! ❤️`;
 
 export default function Home() {
   const [text, setText] = useState(initialText);
@@ -37,7 +36,7 @@ export default function Home() {
   const [diagramData, setDiagramData] = useState<ParsedDiagramData | null>(
     null
   );
-  const [bgColor, setBgColor] = useState<string>("#FEF9FF");
+  const [bgColor, setBgColor] = useState<string>("#F9F5F1");
 
   const svgRef = useRef<SVGSVGElement>(null);
 

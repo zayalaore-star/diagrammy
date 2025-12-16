@@ -8,27 +8,27 @@ body {
 
 @layer base {
   :root {
-    --background: 300 100% 99%;
-    --foreground: 216 12% 18%;
-    --card: 300 100% 99%;
-    --card-foreground: 216 12% 18%;
-    --popover: 300 100% 99%;
-    --popover-foreground: 216 12% 18%;
-    --primary: 326 91% 75%;
+    --background: 40 33% 96%;
+    --foreground: 30 10% 30%;
+    --card: 40 33% 99%;
+    --card-foreground: 30 10% 25%;
+    --popover: 40 33% 99%;
+    --popover-foreground: 30 10% 25%;
+    --primary: 197 37% 54%;
     --primary-foreground: 216 12% 18%;
-    --secondary: 270 90% 96%;
+    --secondary: 30 90% 96%;
     --secondary-foreground: 216 12% 18%;
-    --muted: 270 90% 96%;
-    --muted-foreground: 215 10% 60%;
-    --accent: 270 95% 86%;
-    --accent-foreground: 216 12% 18%;
+    --muted: 30 90% 96%;
+    --muted-foreground: 30 10% 60%;
+    --accent: 27 87% 77%;
+    --accent-foreground: 30 10% 25%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
-    --border: 326 91% 90%;
-    --input: 326 91% 90%;
-    --ring: 326 91% 75%;
-    --chart-1: 326 91% 75%;
-    --chart-2: 270 95% 86%;
+    --border: 30 20% 85%;
+    --input: 30 20% 85%;
+    --ring: 197 37% 54%;
+    --chart-1: 197 37% 54%;
+    --chart-2: 27 87% 77%;
     --chart-3: 197 37% 24%;
     --chart-4: 43 74% 66%;
     --chart-5: 27 87% 67%;
@@ -41,21 +41,21 @@ body {
     --card-foreground: 210 17% 90%;
     --popover: 260 20% 12%;
     --popover-foreground: 210 17% 90%;
-    --primary: 326 91% 65%;
+    --primary: 197 37% 64%;
     --primary-foreground: 0 0% 100%;
     --secondary: 270 20% 25%;
     --secondary-foreground: 210 17% 90%;
     --muted: 270 20% 25%;
     --muted-foreground: 215 10% 60%;
-    --accent: 270 55% 46%;
+    --accent: 27 57% 57%;
     --accent-foreground: 210 17% 90%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 0 0% 98%;
     --border: 270 20% 30%;
     --input: 270 20% 30%;
-    --ring: 326 91% 65%;
-    --chart-1: 326 91% 65%;
-    --chart-2: 270 55% 46%;
+    --ring: 197 37% 64%;
+    --chart-1: 197 37% 64%;
+    --chart-2: 27 57% 57%;
   }
 }
 
