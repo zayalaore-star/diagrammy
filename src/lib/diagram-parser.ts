@@ -16,7 +16,14 @@ export interface Activation {
     type: 'activate' | 'deactivate';
 }
 
-export type DiagramEvent = RawMessage | Activation;
+export interface Note {
+  participant: string;
+  position: 'left of' | 'right of' | 'over';
+  label: string;
+  type: 'note';
+}
+
+export type DiagramEvent = RawMessage | Activation | Note;
 
 export interface ParsedDiagramData {
   participants: RawParticipant[];
@@ -27,6 +34,7 @@ export interface ParsedDiagramData {
 const participantRegex = /^\s*participant\s+([a-zA-Z0-9_]+)(?:\s+as\s+"([^"]+)")?\s*$/;
 const messageRegex = /^\s*([a-zA-Z0-9_]+)\s*(-{1,2}>)\s*([a-zA-Z0-9_]+)\s*:\s*(.*)$/;
 const activationRegex = /^\s*(activate|deactivate)\s+([a-zA-Z0-9_]+)\s*$/;
+const noteRegex = /^\s*note\s+(left of|right of|over)\s+([a-zA-Z0-9_]+)\s*:\s*(.*)$/;
 
 
 export function parseDiagramText(text: string): ParsedDiagramData {
@@ -92,6 +100,21 @@ export function parseDiagramText(text: string): ParsedDiagramData {
         return;
     }
     
+    const noteMatch = trimmedLine.match(noteRegex);
+    if (noteMatch) {
+        const [, position, participant, label] = noteMatch;
+        if (!participantIds.has(participant)) {
+            errors.push(`Line ${index + 1}: Participant "${participant}" for note is not defined.`);
+        }
+        events.push({
+            type: 'note',
+            position: position as 'left of' | 'right of' | 'over',
+            participant,
+            label: label.trim(),
+        });
+        return;
+    }
+
     errors.push(`Line ${index + 1}: Invalid syntax: "${trimmedLine}"`);
   });
   

@@ -14,6 +14,8 @@ const ARROW_HEAD_SIZE = 10;
 const TEXT_PADDING = 10;
 const CARD_INSET = 4;
 const ACTIVATION_BOX_WIDTH = 12;
+const NOTE_WIDTH = 120;
+const NOTE_H_MARGIN = 20;
 
 interface DiagramViewProps {
   participants: RawParticipant[];
@@ -94,6 +96,30 @@ export function DiagramView({
     }
   });
   
+  // Helper to wrap text
+  const wrapText = (text: string, maxWidth: number, fontSize: number): string[] => {
+    const words = text.split(/\s+/);
+    const lines: string[] = [];
+    let currentLine = '';
+
+    const measureWidth = (str: string) => {
+        // This is an approximation. A more accurate way would be to render to a hidden canvas.
+        return str.length * fontSize * 0.6;
+    }
+
+    words.forEach(word => {
+        const testLine = currentLine ? `${currentLine} ${word}` : word;
+        if (measureWidth(testLine) > maxWidth) {
+            lines.push(currentLine);
+            currentLine = word;
+        } else {
+            currentLine = testLine;
+        }
+    });
+    lines.push(currentLine);
+    return lines;
+  };
+
   return (
     <svg
       ref={svgRef}
@@ -184,16 +210,60 @@ export function DiagramView({
         })}
       </g>
       
-      {/* Messages */}
+      {/* Messages and Notes */}
       <g className="messages">
         {events.map((event, i) => {
+          const y = PARTICIPANT_BOX_HEIGHT + LIFELINE_TOP_MARGIN + (i + 1) * MESSAGE_V_GAP;
+          
+          if (event.type === 'note') {
+            const pos = participantPositions.get(event.participant);
+            if (!pos) return null;
+
+            let noteX = 0;
+            if (event.position === 'left of') {
+              noteX = pos.x - (PARTICIPANT_BOX_WIDTH / 2) - NOTE_H_MARGIN - NOTE_WIDTH;
+            } else if (event.position === 'right of') {
+              noteX = pos.x + (PARTICIPANT_BOX_WIDTH / 2) + NOTE_H_MARGIN;
+            } else { // 'over'
+              noteX = pos.x - NOTE_WIDTH / 2;
+            }
+            
+            const wrappedLines = wrapText(event.label, NOTE_WIDTH - 2 * TEXT_PADDING, 13);
+            const noteHeight = wrappedLines.length * 16 + 2 * TEXT_PADDING;
+
+            return (
+              <g key={i} aria-label={`Note over ${event.participant}: ${event.label}`}>
+                <rect
+                  x={noteX}
+                  y={y - noteHeight / 2}
+                  width={NOTE_WIDTH}
+                  height={noteHeight}
+                  rx="6"
+                  ry="6"
+                  className="fill-muted stroke-border"
+                  strokeWidth="1.5"
+                  style={{ filter: 'url(#dropshadow)' }}
+                />
+                <text
+                    x={noteX + TEXT_PADDING}
+                    y={y - noteHeight / 2 + TEXT_PADDING}
+                    textAnchor="start"
+                    className="fill-muted-foreground text-sm font-medium"
+                >
+                  {wrappedLines.map((line, lineIndex) => (
+                      <tspan key={lineIndex} x={noteX + TEXT_PADDING} dy={lineIndex === 0 ? 0 : '1.2em'}>{line}</tspan>
+                  ))}
+                </text>
+              </g>
+            );
+          }
+
           if (event.type !== 'message') return null;
 
           const fromPos = participantPositions.get(event.from);
           const toPos = participantPositions.get(event.to);
           if (!fromPos || !toPos) return null;
 
-          const y = PARTICIPANT_BOX_HEIGHT + LIFELINE_TOP_MARGIN + (i + 1) * MESSAGE_V_GAP;
           const isRightToLeft = fromPos.index > toPos.index;
           
           let startX = fromPos.x;
@@ -269,5 +339,3 @@ export function DiagramView({
     </svg>
   );
 }
-
-    
