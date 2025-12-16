@@ -17,10 +17,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Download, FileCode2, AlertCircle } from "lucide-react";
+import { Download, FileCode2, AlertCircle, BookOpen } from "lucide-react";
 import type { ParsedDiagramData } from "@/lib/diagram-parser";
 import { parseDiagramText } from "@/lib/diagram-parser";
 import { DiagramView } from "@/components/diagram-view";
+import { examples } from "@/lib/examples";
 
 const initialText = `participant User as "🤓"
 participant Website as "🌐"
@@ -54,22 +55,23 @@ export default function Home() {
   }, [debouncedText]);
 
   const getCSSRules = () => {
-    // This is a simplified approach to get the necessary styles.
-    // In a real-world app, you might need a more robust way to get all relevant CSS.
-    const styles = `
-      .font-sans { font-family: 'Poppins', sans-serif; }
-      .font-semibold { font-weight: 600; }
-      .text-sm { font-size: 14px; }
-      .fill-card { fill: hsl(40 33% 96%); }
-      .stroke-border { stroke: hsl(30 10% 30%); }
-      .fill-card-foreground { fill: hsl(30 10% 25%); }
-      .fill-current { fill: currentColor; }
-      .text-foreground { color: hsl(30 10% 25%); }
-      .stroke-primary { stroke: hsl(197 37% 54%); }
-      .stroke-accent { stroke: hsl(27 87% 77%); }
-      .font-medium { font-weight: 500; }
-    `;
-    return styles;
+    const styleSheets = Array.from(document.styleSheets).filter(
+      (sheet) => sheet.href === null || sheet.href.startsWith(window.location.origin)
+    );
+  
+    let css = "";
+    for (const sheet of styleSheets) {
+      try {
+        if (sheet.cssRules) {
+          for (const rule of Array.from(sheet.cssRules)) {
+            css += rule.cssText + '\n';
+          }
+        }
+      } catch (e) {
+        console.warn("Could not read CSS rules from stylesheet", e);
+      }
+    }
+    return css;
   }
 
   const handleDownload = (format: "svg" | "png") => {
@@ -167,7 +169,7 @@ export default function Home() {
               <CardHeader>
                 <CardTitle>Diagram Code</CardTitle>
                 <CardDescription>
-                  Write simple text to generate a sequence diagram. Try editing the code below.
+                  Write simple text to generate a sequence diagram. Try an example or edit the code below.
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -202,22 +204,40 @@ export default function Home() {
                   This is the generated sequence diagram.
                 </CardDescription>
               </div>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" disabled={!diagramData || diagramData.errors.length > 0}>
-                    <Download className="mr-2 h-4 w-4" />
-                    Download
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem onClick={() => handleDownload("svg")}>
-                    Download as SVG
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => handleDownload("png")}>
-                    Download as PNG
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <div className="flex items-center gap-2">
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline">
+                      <BookOpen className="mr-2 h-4 w-4" />
+                      Examples
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    {examples.map((example) => (
+                      <DropdownMenuItem key={example.name} onClick={() => setText(example.code)}>
+                        {example.name}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" disabled={!diagramData || diagramData.errors.length > 0}>
+                      <Download className="mr-2 h-4 w-4" />
+                      Download
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onClick={() => handleDownload("svg")}>
+                      Download as SVG
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => handleDownload("png")}>
+                      Download as PNG
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
             </CardHeader>
             <CardContent>
               <div className="relative w-full overflow-auto rounded-lg border bg-card p-4">
