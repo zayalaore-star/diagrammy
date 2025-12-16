@@ -22,12 +22,12 @@ import type { ParsedDiagramData } from "@/lib/diagram-parser";
 import { parseDiagramText } from "@/lib/diagram-parser";
 import { DiagramView } from "@/components/diagram-view";
 
-const initialText = `participant Cat as "ᓚᘏᗢ"
-participant Friend as "Friend"
+const initialText = `participant User as "🤓"
+participant Website as "🌐"
 
-Cat -> Friend: Meow?
-Friend --> Cat: *head pats*
-Cat -> Friend: Purrrrr...`;
+User -> Website: Can I have a cookie?
+Website --> User: Here you go! 🍪
+User -> Website: Om nom nom...`;
 
 export default function Home() {
   const [text, setText] = useState(initialText);
@@ -53,15 +53,43 @@ export default function Home() {
     setDiagramData(data);
   }, [debouncedText]);
 
+  const getCSSRules = () => {
+    // This is a simplified approach to get the necessary styles.
+    // In a real-world app, you might need a more robust way to get all relevant CSS.
+    const styles = `
+      .font-sans { font-family: 'Poppins', sans-serif; }
+      .font-semibold { font-weight: 600; }
+      .text-sm { font-size: 14px; }
+      .fill-card { fill: hsl(40 33% 96%); }
+      .stroke-border { stroke: hsl(30 10% 30%); }
+      .fill-card-foreground { fill: hsl(30 10% 25%); }
+      .fill-current { fill: currentColor; }
+      .text-foreground { color: hsl(30 10% 25%); }
+      .stroke-primary { stroke: hsl(197 37% 54%); }
+      .stroke-accent { stroke: hsl(27 87% 77%); }
+      .font-medium { font-weight: 500; }
+    `;
+    return styles;
+  }
+
   const handleDownload = (format: "svg" | "png") => {
     const svg = svgRef.current;
     if (!svg) return;
+
+    // Create a clone to avoid modifying the original SVG
+    const svgClone = svg.cloneNode(true) as SVGSVGElement;
+
+    // Create a style element and append CSS rules
+    const style = document.createElement('style');
+    style.textContent = `@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap'); \n ${getCSSRules()}`;
     
-    // Use the correct background color from the theme
-    const bgColor = "hsl(40 33% 96%)";
+    const defs = svgClone.querySelector('defs') || document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+    svgClone.insertBefore(defs, svgClone.firstChild);
+    defs.appendChild(style);
+
 
     const serializer = new XMLSerializer();
-    let source = serializer.serializeToString(svg);
+    let source = serializer.serializeToString(svgClone);
 
     // Add XML namespace if missing
     if (!source.match(/^<svg[^>]+xmlns="http\:\/\/www\.w3\.org\/2000\/svg"/)) {
@@ -70,6 +98,8 @@ export default function Home() {
         '<svg xmlns="http://www.w3.org/2000/svg"'
       );
     }
+    
+    const bgColor = "hsl(40, 43%, 94%)";
 
     if (format === "svg") {
       const blob = new Blob([source], { type: "image/svg+xml;charset=utf-8" });
@@ -82,14 +112,14 @@ export default function Home() {
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
     } else if (format === "png") {
-      const svgBlob = new Blob([source], { type: "image/svg+xml;charset=utf-8" });
-      const url = URL.createObjectURL(svgBlob);
+      // Use a data URL to ensure styles and fonts are loaded
+      const svgDataUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(source);
 
       const img = new Image();
       img.onload = () => {
         const canvas = document.createElement("canvas");
         const PADDING = 40;
-        const scale = 3; // Increase scale for higher resolution
+        const scale = 3; 
         
         const svgBounds = svg.getBBox();
         canvas.width = (svgBounds.width + PADDING * 2) * scale;
@@ -102,7 +132,6 @@ export default function Home() {
         ctx.fillStyle = bgColor;
         ctx.fillRect(0, 0, canvas.width / scale, canvas.height / scale);
         
-        // Draw the SVG, respecting its original bounding box
         ctx.drawImage(img, PADDING - svgBounds.x, PADDING - svgBounds.y);
         
         const pngUrl = canvas.toDataURL("image/png");
@@ -113,13 +142,13 @@ export default function Home() {
         a.click();
         document.body.removeChild(a);
         
-        URL.revokeObjectURL(url);
+        URL.revokeObjectURL(svgDataUrl);
       };
       img.onerror = (e) => {
         console.error("Error loading SVG image for PNG conversion:", e);
-        URL.revokeObjectURL(url);
+        URL.revokeObjectURL(svgDataUrl);
       }
-      img.src = url;
+      img.src = svgDataUrl;
     }
   };
 
