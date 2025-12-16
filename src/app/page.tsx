@@ -22,13 +22,12 @@ import type { ParsedDiagramData } from "@/lib/diagram-parser";
 import { parseDiagramText } from "@/lib/diagram-parser";
 import { DiagramView } from "@/components/diagram-view";
 
-const initialText = `participant User as "You"
-participant System as "The App"
-participant Friend as "Your Friend"
+const initialText = `participant Cat as "ᓚᘏᗢ"
+participant Friend as "Friend"
 
-User -> System: Share a secret 🤫
-System --> Friend: Whisper the secret
-Friend -> User: Thanks for sharing! ❤️`;
+Cat -> Friend: Meow?
+Friend --> Cat: *head pats*
+Cat -> Friend: Purrrrr...`;
 
 export default function Home() {
   const [text, setText] = useState(initialText);
@@ -36,21 +35,8 @@ export default function Home() {
   const [diagramData, setDiagramData] = useState<ParsedDiagramData | null>(
     null
   );
-  const [bgColor, setBgColor] = useState<string>("#F9F5F1");
-
+  
   const svgRef = useRef<SVGSVGElement>(null);
-
-  useEffect(() => {
-    // This effect runs on the client to get the actual background color from CSS
-    if (typeof window !== "undefined") {
-      const computedStyle = getComputedStyle(document.body);
-      // Fallback to the light theme color if not available
-      const bg = getComputedStyle(document.documentElement).getPropertyValue('--background');
-      if (bg) {
-         setBgColor(`hsl(${bg.trim()})`);
-      }
-    }
-  }, []);
 
   useEffect(() => {
     const handler = setTimeout(() => {
@@ -70,6 +56,9 @@ export default function Home() {
   const handleDownload = (format: "svg" | "png") => {
     const svg = svgRef.current;
     if (!svg) return;
+    
+    // Use the correct background color from the theme
+    const bgColor = "hsl(40 33% 96%)";
 
     const serializer = new XMLSerializer();
     let source = serializer.serializeToString(svg);
@@ -100,18 +89,21 @@ export default function Home() {
       img.onload = () => {
         const canvas = document.createElement("canvas");
         const PADDING = 40;
-        const scale = 2; // For higher resolution
+        const scale = 3; // Increase scale for higher resolution
         
-        canvas.width = (svg.width.baseVal.value + PADDING * 2) * scale;
-        canvas.height = (svg.height.baseVal.value + PADDING * 2) * scale;
+        const svgBounds = svg.getBBox();
+        canvas.width = (svgBounds.width + PADDING * 2) * scale;
+        canvas.height = (svgBounds.height + PADDING * 2) * scale;
         
         const ctx = canvas.getContext("2d");
         if (!ctx) return;
         
         ctx.scale(scale, scale);
         ctx.fillStyle = bgColor;
-        ctx.fillRect(0, 0, canvas.width/scale, canvas.height/scale);
-        ctx.drawImage(img, PADDING, PADDING);
+        ctx.fillRect(0, 0, canvas.width / scale, canvas.height / scale);
+        
+        // Draw the SVG, respecting its original bounding box
+        ctx.drawImage(img, PADDING - svgBounds.x, PADDING - svgBounds.y);
         
         const pngUrl = canvas.toDataURL("image/png");
         const a = document.createElement("a");
