@@ -232,7 +232,7 @@ export function DiagramView({
             const noteHeight = wrappedLines.length * 16 + 2 * TEXT_PADDING;
 
             return (
-              <g key={i} aria-label={`Note over ${event.participant}: ${event.label}`}>
+              <g key={i} aria-label={`Note over ${event.participant}: ${event.label}`} style={{ filter: 'url(#dropshadow)' }}>
                 <rect
                   x={noteX}
                   y={y - noteHeight / 2}
@@ -240,15 +240,14 @@ export function DiagramView({
                   height={noteHeight}
                   rx="6"
                   ry="6"
-                  className="fill-muted stroke-border"
+                  className="fill-secondary stroke-border"
                   strokeWidth="1.5"
-                  style={{ filter: 'url(#dropshadow)' }}
                 />
                 <text
                     x={noteX + TEXT_PADDING}
                     y={y - noteHeight / 2 + TEXT_PADDING}
                     textAnchor="start"
-                    className="fill-muted-foreground text-sm font-medium"
+                    className="fill-secondary-foreground text-sm font-medium"
                 >
                   {wrappedLines.map((line, lineIndex) => (
                       <tspan key={lineIndex} x={noteX + TEXT_PADDING} dy={lineIndex === 0 ? 0 : '1.2em'}>{line}</tspan>
