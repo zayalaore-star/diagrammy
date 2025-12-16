@@ -23,13 +23,14 @@ import { parseDiagramText } from "@/lib/diagram-parser";
 import { DiagramView } from "@/components/diagram-view";
 import { examples } from "@/lib/examples";
 
-const initialText = `participant Cat as "🐱"
-participant Dog as "🐶"
+const initialText = `participant Bun as "🐰"
+participant Bear as "🐻"
 
-Cat -> Dog: Meow?
-Dog --> Cat: Woof!
-Cat -> Dog: Purrrr...
-Dog --> Cat: *wags tail*`;
+Bun -> Bear: Want to get boba?
+activate Bear
+Bear -> Bear: Thinks about it...
+deactivate Bear
+Bear --> Bun: Yes! Let's go!`;
 
 export default function Home() {
   const [text, setText] = useState(initialText);
@@ -102,7 +103,7 @@ export default function Home() {
       );
     }
     
-    const bgColor = "hsl(40, 33%, 96%)";
+    const bgColor = "hsl(40 33% 96%)";
 
     if (format === "svg") {
       const blob = new Blob([source], { type: "image/svg+xml;charset=utf-8" });
@@ -245,7 +246,7 @@ export default function Home() {
                 {diagramData && diagramData.participants.length > 0 && diagramData.errors.length === 0 ? (
                   <DiagramView
                     participants={diagramData.participants}
-                    messages={diagramData.messages}
+                    events={diagramData.events}
                     svgRef={svgRef}
                   />
                 ) : (

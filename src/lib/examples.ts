@@ -6,9 +6,13 @@ participant App as "📱"
 participant Server as "💻"
 
 User -> App: Enters credentials
+activate App
 App -> Server: POST /login
+activate Server
 Server --> App: Auth Token
-App --> User: Logged in successfully!`,
+deactivate Server
+App --> User: Logged in successfully!
+deactivate App`,
   },
   {
     name: "API Data Fetch",
@@ -17,18 +21,23 @@ participant API as "☁️"
 participant Database as "🗃️"
 
 Client -> API: GET /users/123
+activate API
 API -> Database: SELECT * FROM users WHERE id=123
+activate Database
 Database --> API: User data
-API --> Client: { id: 123, name: "Cutie" }`,
+deactivate Database
+API --> Client: { id: 123, name: "Cutie" }
+deactivate API`,
   },
   {
-    name: "Cute Animal Conversation",
-    code: `participant Cat as "🐱"
-participant Dog as "🐶"
+    name: "Boba Date",
+    code: `participant Bun as "🐰"
+participant Bear as "🐻"
 
-Cat -> Dog: Meow?
-Dog --> Cat: Woof!
-Cat -> Dog: Purrrr...
-Dog --> Cat: *wags tail*`,
+Bun -> Bear: Want to get boba?
+activate Bear
+Bear -> Bear: Thinks about it...
+deactivate Bear
+Bear --> Bun: Yes! Let's go!`,
   },
 ];

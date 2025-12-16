@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import type { RawParticipant, RawMessage } from "@/lib/diagram-parser";
+import type { RawParticipant, DiagramEvent } from "@/lib/diagram-parser";
 
 // --- Layout Constants ---
 const PARTICIPANT_BOX_WIDTH = 140;
@@ -13,16 +13,17 @@ const LIFELINE_BOTTOM_PADDING = 30;
 const ARROW_HEAD_SIZE = 10;
 const TEXT_PADDING = 10;
 const CARD_INSET = 4;
+const ACTIVATION_BOX_WIDTH = 12;
 
 interface DiagramViewProps {
   participants: RawParticipant[];
-  messages: RawMessage[];
+  events: DiagramEvent[];
   svgRef: React.RefObject<SVGSVGElement>;
 }
 
 export function DiagramView({
   participants: rawParticipants,
-  messages,
+  events,
   svgRef,
 }: DiagramViewProps) {
   if (rawParticipants.length === 0) {
@@ -45,8 +46,53 @@ export function DiagramView({
   const totalDiagramHeight =
     PARTICIPANT_BOX_HEIGHT +
     LIFELINE_TOP_MARGIN +
-    (messages.length + 1) * MESSAGE_V_GAP +
+    (events.length + 1) * MESSAGE_V_GAP +
     LIFELINE_BOTTOM_PADDING;
+
+  // --- Activation Calculation ---
+  const activationLevels: { [key: string]: number } = {};
+  const activationBoxes: React.ReactNode[] = [];
+  const activationStarts: { [key: string]: { [key: number]: number } } = {};
+
+  rawParticipants.forEach(p => {
+    activationLevels[p.id] = 0;
+    activationStarts[p.id] = {};
+  });
+
+  events.forEach((event, i) => {
+    const y = PARTICIPANT_BOX_HEIGHT + LIFELINE_TOP_MARGIN + (i + 1) * MESSAGE_V_GAP;
+    
+    if (event.type === 'activate') {
+      const currentLevel = activationLevels[event.participant] || 0;
+      activationStarts[event.participant][currentLevel] = y;
+      activationLevels[event.participant]++;
+    } else if (event.type === 'deactivate') {
+      const newLevel = Math.max(0, (activationLevels[event.participant] || 0) - 1);
+      const startY = activationStarts[event.participant][newLevel];
+      
+      if (startY !== undefined) {
+        const pos = participantPositions.get(event.participant);
+        if (pos) {
+            const x = pos.x - (ACTIVATION_BOX_WIDTH / 2) + newLevel * (ACTIVATION_BOX_WIDTH / 2);
+            activationBoxes.push(
+                <rect
+                    key={`activation-${i}`}
+                    x={x}
+                    y={startY}
+                    width={ACTIVATION_BOX_WIDTH}
+                    height={y - startY}
+                    rx="2"
+                    ry="2"
+                    className="fill-secondary stroke-border"
+                    strokeWidth="1.5"
+                />
+            );
+        }
+        delete activationStarts[event.participant][newLevel];
+      }
+      activationLevels[event.participant] = newLevel;
+    }
+  });
   
   return (
     <svg
@@ -64,7 +110,7 @@ export function DiagramView({
           refX={ARROW_HEAD_SIZE}
           refY={ARROW_HEAD_SIZE * 0.35}
           orient="auto"
-          markerUnits="userSpaceOnUse" // Changed for consistent arrow size
+          markerUnits="userSpaceOnUse"
         >
           <path
             d={`M0,0 L${ARROW_HEAD_SIZE},${ARROW_HEAD_SIZE * 0.35} L0,${ARROW_HEAD_SIZE * 0.7} z`}
@@ -94,7 +140,6 @@ export function DiagramView({
 
           return (
             <g key={p.id} aria-label={`Participant ${p.name}`} style={{ filter: 'url(#dropshadow)' }}>
-               {/* Outer rect for border */}
               <rect
                 x={x}
                 y={0}
@@ -105,7 +150,6 @@ export function DiagramView({
                 className="fill-card stroke-border"
                 strokeWidth="2.5"
               />
-               {/* Inner rect for background and inset effect */}
               <rect
                 x={x + CARD_INSET}
                 y={CARD_INSET}
@@ -118,7 +162,7 @@ export function DiagramView({
               />
               <text
                 x={lifelineX}
-                y={PARTICIPANT_BOX_HEIGHT / 2 + 1} // +1 for better vertical centering
+                y={PARTICIPANT_BOX_HEIGHT / 2 + 1}
                 textAnchor="middle"
                 dominantBaseline="middle"
                 className="fill-card-foreground font-semibold"
@@ -142,30 +186,66 @@ export function DiagramView({
       
       {/* Messages */}
       <g className="messages">
-        {messages.map((msg, i) => {
-          const fromPos = participantPositions.get(msg.from);
-          const toPos = participantPositions.get(msg.to);
+        {events.map((event, i) => {
+          if (event.type !== 'message') return null;
+
+          const fromPos = participantPositions.get(event.from);
+          const toPos = participantPositions.get(event.to);
           if (!fromPos || !toPos) return null;
 
           const y = PARTICIPANT_BOX_HEIGHT + LIFELINE_TOP_MARGIN + (i + 1) * MESSAGE_V_GAP;
           const isRightToLeft = fromPos.index > toPos.index;
           
-          // Adjust start/end points to not overlap lifelines
-          const startX = fromPos.x;
-          const endX = toPos.x + (isRightToLeft ? ARROW_HEAD_SIZE : -ARROW_HEAD_SIZE);
+          let startX = fromPos.x;
+          let endX = toPos.x;
 
+          const fromLevel = activationLevels[event.from] || 0;
+          const toLevel = activationLevels[event.to] || 0;
 
+          if (event.from === event.to) {
+            // Self-message, render as a loop
+            const arcStartX = startX + (fromLevel * ACTIVATION_BOX_WIDTH / 2);
+            const arcRadius = 20;
+            const arcY = y - arcRadius;
+
+            return (
+              <g key={i} aria-label={`Message from ${event.from} to ${event.to}: ${event.label}`}>
+                  <path 
+                      d={`M ${arcStartX} ${y} A ${arcRadius},${arcRadius} 0 0,1 ${arcStartX} ${y + (arcRadius * 2)}`}
+                      className={event.isDashed ? "stroke-accent" : "stroke-primary"}
+                      strokeWidth="2.5"
+                      fill="none"
+                      markerEnd="url(#arrowhead)"
+                  />
+                  <text
+                      x={arcStartX + arcRadius + TEXT_PADDING}
+                      y={y + arcRadius}
+                      textAnchor="start"
+                      className="fill-foreground text-sm font-medium"
+                  >
+                      {event.label}
+                  </text>
+              </g>
+            );
+
+          }
+
+          startX += (isRightToLeft ? -1 : 1) * (fromLevel * ACTIVATION_BOX_WIDTH / 2);
+          endX += (isRightToLeft ? 1 : -1) * (toLevel * ACTIVATION_BOX_WIDTH / 2);
+
+          endX += (isRightToLeft ? ARROW_HEAD_SIZE : -ARROW_HEAD_SIZE);
+          
           const textAnchor = "middle";
           const textX = startX + (endX - startX) / 2;
           
           return (
-            <g key={i} aria-label={`Message from ${msg.from} to ${msg.to}: ${msg.label}`}>
+            <g key={i} aria-label={`Message from ${event.from} to ${event.to}: ${event.label}`}>
               <line
                 x1={startX}
                 y1={y}
                 x2={endX}
                 y2={y}
-                className={ msg.isDashed ? "stroke-accent" : "stroke-primary" }
+                className={ event.isDashed ? "stroke-accent" : "stroke-primary" }
                 strokeWidth="2.5"
                 markerEnd="url(#arrowhead)"
               />
@@ -175,11 +255,16 @@ export function DiagramView({
                 textAnchor={textAnchor}
                 className="fill-foreground text-sm font-medium"
               >
-                {msg.label}
+                {event.label}
               </text>
             </g>
           );
         })}
+      </g>
+
+      {/* Activations */}
+      <g className="activations">
+          {activationBoxes}
       </g>
     </svg>
   );

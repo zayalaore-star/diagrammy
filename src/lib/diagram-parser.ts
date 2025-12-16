@@ -8,21 +8,31 @@ export interface RawMessage {
   to: string;
   label: string;
   isDashed: boolean;
+  type: 'message';
 }
+
+export interface Activation {
+    participant: string;
+    type: 'activate' | 'deactivate';
+}
+
+export type DiagramEvent = RawMessage | Activation;
 
 export interface ParsedDiagramData {
   participants: RawParticipant[];
-  messages: RawMessage[];
+  events: DiagramEvent[];
   errors: string[];
 }
 
 const participantRegex = /^\s*participant\s+([a-zA-Z0-9_]+)(?:\s+as\s+"([^"]+)")?\s*$/;
-const messageRegex = /^\s*([a-zA-Z0-9_]+)\s*(-{1,2}>)\s*([a-zA-Z0-9_]+)\s*:\s*(.*)$/; // Allow empty message label
+const messageRegex = /^\s*([a-zA-Z0-9_]+)\s*(-{1,2}>)\s*([a-zA-Z0-9_]+)\s*:\s*(.*)$/;
+const activationRegex = /^\s*(activate|deactivate)\s+([a-zA-Z0-9_]+)\s*$/;
+
 
 export function parseDiagramText(text: string): ParsedDiagramData {
   const lines = text.split("\n");
   const participants: RawParticipant[] = [];
-  const messages: RawMessage[] = [];
+  const events: DiagramEvent[] = [];
   const errors: string[] = [];
   const participantIds = new Set<string>();
 
@@ -59,16 +69,31 @@ export function parseDiagramText(text: string): ParsedDiagramData {
         errors.push(`Line ${index + 1}: Receiver participant "${to}" is not defined.`);
       }
 
-      messages.push({
+      events.push({
+        type: 'message',
         from,
         to,
         label: label.trim(),
         isDashed: arrow === "-->",
       });
-    } else {
-      errors.push(`Line ${index + 1}: Invalid syntax: "${trimmedLine}"`);
+      return;
     }
+    
+    const activationMatch = trimmedLine.match(activationRegex);
+    if (activationMatch) {
+        const [, type, participant] = activationMatch;
+        if (!participantIds.has(participant)) {
+            errors.push(`Line ${index + 1}: Participant "${participant}" for activation is not defined.`);
+        }
+        events.push({
+            type: type as 'activate' | 'deactivate',
+            participant,
+        });
+        return;
+    }
+    
+    errors.push(`Line ${index + 1}: Invalid syntax: "${trimmedLine}"`);
   });
   
-  return { participants, messages, errors };
+  return { participants, events, errors };
 }
