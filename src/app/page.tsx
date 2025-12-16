@@ -22,14 +22,14 @@ import type { ParsedDiagramData } from "@/lib/diagram-parser";
 import { parseDiagramText } from "@/lib/diagram-parser";
 import { DiagramView } from "@/components/diagram-view";
 
-const initialText = `participant User
-participant WebServer as "Web Server"
-participant Database as "DB"
+const initialText = `participant User as "Cutie"
+participant API as "Magic Box"
+participant DB as "Treasure Chest"
 
-User -> WebServer: Request page
-WebServer -> Database: Query data
-Database --> WebServer: Return results
-WebServer --> User: Render page`;
+User -> API: Sends a wish
+API -> DB: Stores the wish
+DB --> API: Confirms storage
+API --> User: Wish granted! ✨`;
 
 export default function Home() {
   const [text, setText] = useState(initialText);
@@ -37,7 +37,7 @@ export default function Home() {
   const [diagramData, setDiagramData] = useState<ParsedDiagramData | null>(
     null
   );
-  const [bgColor, setBgColor] = useState<string>("#F0F2F5");
+  const [bgColor, setBgColor] = useState<string>("#FEF9FF");
 
   const svgRef = useRef<SVGSVGElement>(null);
 
@@ -45,8 +45,11 @@ export default function Home() {
     // This effect runs on the client to get the actual background color from CSS
     if (typeof window !== "undefined") {
       const computedStyle = getComputedStyle(document.body);
-      const bg = computedStyle.backgroundColor;
-      setBgColor(bg || "#F0F2F5");
+      // Fallback to the light theme color if not available
+      const bg = getComputedStyle(document.documentElement).getPropertyValue('--background');
+      if (bg) {
+         setBgColor(`hsl(${bg.trim()})`);
+      }
     }
   }, []);
 
