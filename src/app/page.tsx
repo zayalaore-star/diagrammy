@@ -23,18 +23,19 @@ import { parseDiagramText } from "@/lib/diagram-parser";
 import { DiagramView } from "@/components/diagram-view";
 import { examples } from "@/lib/examples";
 
-const initialText = `participant User as "🤓"
-participant Website as "🌐"
+const initialText = `participant Cat as "🐱"
+participant Dog as "🐶"
 
-User -> Website: Can I have a cookie?
-Website --> User: Here you go! 🍪
-User -> Website: Om nom nom...`;
+Cat -> Dog: Meow?
+Dog --> Cat: Woof!
+Cat -> Dog: Purrrr...
+Dog --> Cat: *wags tail*`;
 
 export default function Home() {
   const [text, setText] = useState(initialText);
   const [debouncedText, setDebouncedText] = useState(initialText);
-  const [diagramData, setDiagramData] = useState<ParsedDiagramData | null>(
-    null
+  const [diagramData, setDiagramData] = useState<ParsedDiagramData>(
+    () => parseDiagramText(initialText)
   );
   
   const svgRef = useRef<SVGSVGElement>(null);
@@ -101,7 +102,7 @@ export default function Home() {
       );
     }
     
-    const bgColor = "hsl(40, 43%, 94%)";
+    const bgColor = "hsl(40, 33%, 96%)";
 
     if (format === "svg") {
       const blob = new Blob([source], { type: "image/svg+xml;charset=utf-8" });
